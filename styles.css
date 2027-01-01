@@ -1,6 +1,6 @@
-:root{--c:#262d7a;--on:#fff;--bg:#fff;--tx:#1b1c25;--mu:#5d6070;--ln:#d5d6de;--in:#e9eaf5;--red:#c9181e;
---ok:#b7c766;--okt:#20260a;--inf:#aeb2e2;--inft:#14183f;--aus:#f3bd7a;--aust:#3a2000;--gr:#cfd0d6;--grt:#2b2c33;--good:#256b2c}
-@media(prefers-color-scheme:dark){:root{--c:#aab2ff;--on:#12131c;--bg:#12131c;--tx:#ecedf5;--mu:#a5a8ba;--ln:#353747;--in:#232536;--red:#ff8a8a;--gr:#4a4c5c;--grt:#f0f0f5;--good:#9bd8a0}}
+@font-face{font-family:"Noto Sans";src:url(noto-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--c:#1f2680;--on:#fff;--bg:#fff;--tx:#1b1c25;--mu:#5d6070;--ln:#d5d6de;--in:#eaebf4;--red:#c9181e;
+--ok:#b7c561;--okt:#20260a;--inf:#acb1e1;--inft:#14183f;--aus:#f3bd7a;--aust:#3a2000;--gr:#cfd0d6;--grt:#2b2c33;--good:#256b2c}
 *{box-sizing:border-box}
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;font:16px/1.4 "Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
@@ -47,8 +47,29 @@ label.op{display:flex;align-items:center;gap:8px;margin:0;min-height:44px}.op in
 #msg{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);background:var(--tx);color:var(--bg);padding:11px 16px;border-radius:4px;z-index:5}#msg:empty{display:none}#msg.mal{background:#a80f15;color:#fff}
 dialog{border:0;border-radius:3px;padding:18px;width:min(340px,calc(100% - 32px));background:var(--bg);color:var(--tx)}dialog::backdrop{background:#000a}dialog h2{margin:0 0 14px;font-size:24px}
 dialog .chip{display:block;width:100%;text-align:left;font-size:16px;padding:12px;margin-bottom:8px;white-space:normal;min-height:48px}
-@media(min-width:700px){.dia{min-height:88px}.chip{font-size:14px}.codi select{max-width:340px}}
 @media(hover:hover) and (pointer:fine){.dia:hover,.ll a:hover{background:var(--in)}}
 @media print{:root{--bg:#fff;--tx:#000;--c:#000;--mu:#333;--ln:#999}body{height:auto;display:block}main{overflow:visible;max-width:none}nav,#msg,.no-print,.back,.net{display:none!important}tr{break-inside:avoid}}
 main:focus-visible{outline:0}.tot span{white-space:nowrap;padding-left:12px}#msg{pointer-events:none}
 .bt.reg{width:100%;margin:12px 0 4px}
+/* Mateix format que l'original */
+body{font-size:14px}header{min-height:56px;padding-left:14px}header:has(.back){padding-left:8px}h1{font-size:16px}header p{font-size:14px;margin:2px 0 0}
+.back{display:grid;place-items:center;width:44px;margin:0 2px 0 0}.back svg{width:26px;height:26px}.back svg,.mes svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.net span{display:block}header .net{font-size:12px}
+h2{font-size:14px;margin:18px 0 6px}h2 label{margin:0}label,.lab{margin:12px 0 6px}.cursiva{font-style:italic}.dreta{text-align:right}
+.mes{margin:0 -14px}.mes strong{font-weight:400;font-size:18px}.mes button{width:44px;height:44px;display:grid;place-items:center;color:#d0021b}.mes svg{width:28px;height:28px;stroke-width:3}.mes .seg svg{transform:scaleX(-1)}
+.cal{border:0;border-top:0}.cal i{font-size:11px;text-transform:uppercase;padding-bottom:5px;border-bottom:1px solid var(--ln)}
+.dia{min-height:max(64px,min(91px,calc((100dvh - 268px)/6)));border-top:0;border-bottom:1px solid var(--ln);padding:8px 5px 4px 8px;gap:2px}.dia:nth-child(7n){border-right:0}.dia>span:first-child{padding:0;font-size:13px}.dia.avui{box-shadow:inset 0 0 0 1.5px var(--red)}
+.chip{font-size:12px;line-height:17px;border-radius:3px;text-align:left;padding:0 2px;text-overflow:ellipsis;color:#333}.chip.falta{color:var(--red);line-height:14px}.chip.esb{color:var(--c);line-height:14px}
+input,select,textarea{min-height:44px}select{appearance:none;-webkit-appearance:none;padding-right:34px;text-overflow:ellipsis;background:var(--in) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 5'%3E%3Cpath d='M0 0h10L5 5z' fill='%231f2680'/%3E%3C/svg%3E") no-repeat right 13px center/10px 5px}
+::placeholder{color:#6b6d7c;opacity:1}textarea{min-height:150px}
+.codi{grid-template-columns:31px minmax(0,1fr)}.sn{margin:12px 0 0 31px}.sn .ops{gap:0 34px}.op input[type=radio]{width:20px;height:20px}[inert]{opacity:.4}
+.bt{min-height:44px;min-width:156px;font-size:14px;border-radius:0;box-shadow:0 1px 3px #0005;margin-top:28px}.bt.reg{width:auto;margin:12px auto 4px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 12px;color:var(--c);margin:4px 0 20px}dd{margin:0}
+.tabs button{font-size:13px;font-weight:500;color:#1b1c25}.tabs [aria-selected=true]{color:var(--c);box-shadow:inset 0 -2px var(--c)}
+.mis a{display:block!important;min-height:0!important}.mis a::after{content:none!important}.mis.nou{padding:0}.ll .mis{padding:8px 18px}.ll .mis.nou{padding:0}.mis.nou a{padding:8px 18px}.ll li{border-color:#8b8d99}
+.mis span{display:flex;justify-content:space-between;gap:10px}.mis b,.mis strong{font-weight:400}.mis.nou b,.mis.nou strong{font-weight:700}.mis strong{display:block}.mis time{font-size:12px;color:var(--mu)}.mis.nou time{color:var(--tx)}.mis small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ll small,.mu,.estat{font-size:13px}.pla{grid-template-columns:38px minmax(0,1fr) 96px 44px;gap:0 4px}
+nav a{min-height:58px;font-size:12px;color:#1b1c25}nav a svg{color:var(--c);stroke-width:1.5}nav a[aria-current]{font-weight:700}nav a[aria-current] svg{stroke-width:1.7}nav .punts{stroke-width:2.4}
+nav a[aria-current] .ple{fill:currentColor}nav a[aria-current] .tapa{stroke:#fff}nav a[aria-current] circle{fill:currentColor}nav a[aria-current] circle+circle,nav a[aria-current] circle~path{fill:#fff;stroke:#fff}
+dialog{width:min(250px,calc(100% - 32px));padding:12px 13px;position:fixed}dialog .set{color:var(--c);font-weight:600;font-size:15px}dialog h2{font-size:23px;line-height:1.2;margin:0 0 10px}dialog .chip{font-size:14px;line-height:1.2;padding:8px 7px;color:#222;min-height:48px}dialog .chip.falta{color:var(--red)}dialog .x{position:absolute;right:2px;top:2px;width:44px;height:44px;font-size:24px;color:var(--c)}dialog:has(p){width:min(340px,calc(100% - 32px));padding:18px}
+@media(min-width:700px){.chip{font-size:13px}.codi select,select{max-width:none}}
