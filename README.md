@@ -1,13 +1,20 @@
 # PracticaYa
 
-Registro personal de prácticas FP. Proyecto no oficial, sin relación con sBid.
-No envía datos a ningún servidor ni al tutor.
+Registre personal de pràctiques d'FP, en català i castellà, amb la mateixa organització que l'app del BID (agenda, activitat diària, informe periòdic, avisos, usuari i menú).
 
-- Autoguardado de borradores
-- Sin cuenta ni contraseña
-- Funciona sin conexión (PWA)
-- Errores claros
-- Dossier en PDF y CSV
-- Copia de seguridad
+Projecte no oficial, sense relació amb el BID, el Consell de Cambres ni la Generalitat. **No envia res al BID**: les hores que compten són les del BID.
 
-Uso local: `python3 -m http.server` y abre http://localhost:8000
+## Què resol
+
+| Problema habitual | Aquí |
+|---|---|
+| No deixa iniciar sessió | No hi ha usuari ni contrasenya |
+| «Alguna cosa ha anat malament» en desar | Es desa al dispositiu, es comprova i cada error diu què passa |
+| L'app es tanca i es perd el que has escrit | Esborrany automàtic mentre escrius |
+| El servei cau durant dies | Funciona sense connexió i guarda què falta passar al BID |
+| Els quaderns desapareixen | Cinc còpies automàtiques i còpia en fitxer |
+| Ningú no respon | Incidència amb data i hora i missatge preparat per al tutor |
+
+## Ús local
+
+`python -m http.server` i obre http://localhost:8000
