@@ -13,6 +13,7 @@ const ABS = ['aus', 'med', 'baixa'], NOM = {act: 'tAct', aus: 'tAus', med: 'tMed
 const ID = /^(_|C\d{1,3})$/;
 
 /* ---------- Dades ---------- */
+const IDIOMES = [['ca', 'Català', 'ca-ES'], ['es', 'Castellano', 'es-ES'], ['en', 'English', 'en-GB']];
 const buit = () => ({v: 2, lang: '', vist: 0, conveni: {dossier: '', alumne: '', centre: '', empresa: '', tutorE: '', tutorC: '', correu: '', inici: '', fi: '', hores: 515, horesDia: 4, dies: [1, 2, 3, 4, 5]},
   pla: [], dies: {}, informes: {}, antics: [], esb: {}, hist: [], inc: [], exportat: ''});
 const txt = (x, n = 5000) => typeof x === 'string' ? x.slice(0, n) : typeof x === 'number' ? String(x) : '';
@@ -35,7 +36,7 @@ function netInf(x) {
 function net(x) {
   if (!x || x.v !== 2 || typeof x.dies !== 'object' || !x.dies || typeof x.conveni !== 'object' || !x.conveni) throw new Error('format');
   const r = buit(), c = x.conveni;
-  r.lang = ['ca', 'es'].includes(x.lang) ? x.lang : '';
+  r.lang = IDIOMES.some(i => i[0] === x.lang) ? x.lang : '';
   r.vist = num(x.vist, 0, 9e15, 0);
   for (const k of ['dossier', 'alumne', 'centre', 'empresa', 'tutorE', 'tutorC', 'correu']) r.conveni[k] = txt(c[k], 200);
   for (const k of ['inici', 'fi']) r.conveni[k] = esDia(c[k]) ? c[k] : '';
@@ -111,9 +112,10 @@ function canvia(fn, ok) {
 const nota = (tip, ref) => { db.hist.unshift({ts: Date.now(), t: tip, ref}); db.hist.length = Math.min(db.hist.length, 200); };
 
 /* ---------- Textos ---------- */
-const lang = () => db.lang || (/^es/i.test(navigator.language || '') ? 'es' : 'ca');
-const t = (k, v = {}) => TXT[k][lang() === 'es' ? 1 : 0].replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');
-const loc = () => lang() === 'es' ? 'es-ES' : 'ca-ES';
+const lang = () => db.lang || (/^ca/i.test(navigator.language || 'ca') ? 'ca' : /^es/i.test(navigator.language) ? 'es' : 'en');
+const nLang = () => IDIOMES.findIndex(i => i[0] === lang());
+const t = (k, v = {}) => TXT[k][nLang()].replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');
+const loc = () => IDIOMES[nLang()][2];
 const dLlarga = k => aData(k).toLocaleDateString(loc(), {day: 'numeric', month: 'long', year: 'numeric'});
 const dCurta = k => aData(k).toLocaleDateString(loc(), {day: '2-digit', month: '2-digit', year: 'numeric'});
 const dHora = ts => new Date(ts).toLocaleString(loc(), {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
@@ -182,6 +184,7 @@ let diaSel = avui();
 const ico2 = {inc: '<path d="M12 4 2.5 20h19zM12 10v4M12 17h.01"/>', bid: '<path d="M4 12h14M13 6l6 6-6 6"/>', pla: '<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/>', dossier: '<path d="M3 6h7l2 2h9v11H3z"/>', copia: '<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>', ajuda: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.700M12 17h.01"/>'};
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 // El mateix menú al lateral de l'ordinador i a la pestanya Menú del mòbil.
+const triaIdioma = () => `<div class="lng" role="group" aria-label="${t('idioma')}">${IDIOMES.map(([k, n]) => `<button data-lang="${k}" lang="${k}" aria-pressed="${k === lang()}">${n}</button>`).join('')}</div>`;
 const menuLlista = act => `<ul class="fosc">${[['agenda', 'agenda', ico.agenda], ['avisos', 'missatgeria', ico.avisos], ['usuari', 'usuari', ico.usuari], ...['bid', 'inc', 'pla', 'dossier', 'copia', 'ajuda'].map(k => [k, k, ico2[k]])].map(([h, n, i]) => `<li><a href="#${h}"${h === act ? ' aria-current="page"' : ''}>${svg(i)}${t(n)}</a></li>`).join('')}</ul>`;
 const nDos = () => db.conveni.dossier ? ` (${db.conveni.dossier})` : '';
 // Pantalla d'ordinador: tasques, missatges i calendari alhora.
@@ -285,13 +288,13 @@ const V = {
   },
   usuari() {
     const c = db.conveni, i = pest.usuari;
-    const cos = i === 0 ? `${camp('alumne', c.alumne, 'text', 'autocomplete="name"').replace(`>${t('alumne')}<`, `>${t('nom')}<`)}<label for="lang">${t('idioma')}</label><select id="lang" name="lang">${opc('ca', lang(), 'Català')}${opc('es', lang(), 'Castellano')}</select><p class="mu">${t('senseCompte')}</p>`
+    const cos = i === 0 ? `${camp('alumne', c.alumne, 'text', 'autocomplete="name"').replace(`>${t('alumne')}<`, `>${t('nom')}<`)}<label for="lang">${t('idioma')}</label><select id="lang" name="lang">${IDIOMES.map(i => opc(i[0], lang(), i[1])).join('')}</select><p class="mu">${t('senseCompte')}</p>`
       : i === 1 ? `${camp('empresa', c.empresa)}${camp('tutorE', c.tutorE)}<div class="dos"><div>${camp('inici', c.inici, 'date')}</div><div>${camp('fi', c.fi, 'date')}</div><div>${camp('hores', c.hores, 'number', 'min="1" inputmode="numeric"').replace(`>${t('hores')}<`, `>${t('horesTot')}<`)}</div><div>${camp('horesDia', c.horesDia, 'number', 'min="1" max="12" step="0.25" inputmode="decimal"')}</div></div>
         <fieldset><legend>${t('diesSet')}</legend><div class="ops">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="op"><input type="checkbox" name="dies" value="${d}"${c.dies.includes(d) ? ' checked' : ''}>${esc(new Date(2024, 0, d || 7).toLocaleDateString(loc(), {weekday: 'short'}))}</label>`).join('')}</div></fieldset>`
       : `${camp('numDos', c.dossier)}${camp('centre', c.centre)}${camp('tutorC', c.tutorC)}${camp('correu', c.correu, 'email', 'autocapitalize="none"')}`;
     return {tit: t('usuari'), html: `${tabs('usuari', ['usuari', 'personal', 'centreD'])}<form id="f-usu" novalidate>${cos}<p class="err" id="err" role="alert"></p><button class="bt">${t('desar')}</button></form>`};
   },
-  menu: () => ({tit: t('menu'), html: menuLlista('menu')}),
+  menu: () => ({tit: t('menu'), html: menuLlista('menu') + triaIdioma()}),
   pla: () => ({tit: t('pla'), torna: 'menu', html: `<p>${t('plaTxt')}</p><form id="f-pla" novalidate><div id="acts">${db.pla.filter(a => !a.off).map(a => filaPla(a.id, a.text, a.sn)).join('')}</div><div class="fila"><button type="button" class="b2" data-a="afegir">${t('afegir')}</button></div><button class="bt">${t('desar')}</button></form>`}),
   bid() {
     const ps = perPassar(), fets = [...Object.keys(db.dies).filter(k => db.dies[k].bid).sort().reverse(), ...Object.keys(db.informes).filter(n => db.informes[n].bid).map(n => 'i' + n)];
@@ -325,7 +328,7 @@ function pinta(amunt) {
   const [v, p] = ruta(), x = V[v](p), sec = {avisos: 'avisos', usuari: 'usuari'}[v] || (x.torna === 'menu' || v === 'menu' ? 'menu' : 'agenda');
   const na = Object.keys(db.esb).length + infPendents(periodes()).length + diesPendents().filter(k => !db.esb[k]).length;
   document.documentElement.lang = lang(); document.title = `${x.tit} · PracticaYa, ${t('lema').toLowerCase().replace('sbid', 'sBid')}`;
-  $('#lat').innerHTML = `<div class="qui"><span>${t('alumnat')}</span><a href="#usuari">${svg(ico.usuari)}${esc(db.conveni.alumne || t('usuari'))}</a></div>${menuLlista(v === 'dia' || v === 'informe' ? 'agenda' : v)}`;
+  $('#lat').innerHTML = `<div class="qui"><span>${t('alumnat')}</span><a href="#usuari">${svg(ico.usuari)}${esc(db.conveni.alumne || t('usuari'))}</a></div>${menuLlista(v === 'dia' || v === 'informe' ? 'agenda' : v)}${triaIdioma()}`;
   $('#cap').innerHTML = `<button class="ham" data-a="lateral" aria-label="${t('amaga')}" aria-expanded="${!document.body.classList.contains('tancat')}">${svg('<path d="M4 5h16M4 10h10M4 15h16M4 20h10"/>')}</button><span class="molla">${t('inici0')} /</span>${x.torna ? `<button class="back" data-a="torna" data-h="${x.torna}" aria-label="${t('tornar')}">${fletxa}</button>` : ''}<div><h1>${x.tit}</h1>${x.sub ? `<p>${esc(x.sub)}</p>` : ''}</div><span class="net">${x.marca ? `<span>${t('noOf')}</span>` : ''}<span id="net">${navigator.onLine ? '' : t('offline')}</span></span>`;
   $('#view').innerHTML = x.html;
   $('#nav').innerHTML = ['agenda', 'avisos', 'usuari', 'menu'].map(k => `<a href="#${k}"${k === sec ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>${t(k)}${k === 'avisos' && na ? `<b>${na > 99 ? '99+' : na}</b>` : ''}</a>`).join('');
@@ -460,6 +463,7 @@ document.addEventListener('click', e => {
   else if (d.mes) { mes = new Date(mes.getFullYear(), mes.getMonth() + Number(d.mes), 1); pinta(); $(`[data-mes="${d.mes}"]`).focus(); }
   else if (d.pest) { pest[d.pest] = Number(d.i); pinta(); $(`[data-i="${d.i}"]`).focus(); }
   else if (d.ves) { if ($('#dlg').open) $('#dlg').close(); ves(d.ves); }
+  else if (d.lang) { if (canvia(() => { db.lang = d.lang; })) { pinta(); digues(t('okDesat')); const x = [...document.querySelectorAll(`[data-lang="${d.lang}"]`)].find(e => e.offsetParent); if (x) x.focus(); } }
   else if (d.sel) { diaSel = d.sel; pinta(); $(`[data-sel="${d.sel}"]`).focus(); }
   else if (d.dia) {
     const k = d.dia, p = periodes().find(x => x.a === k);
