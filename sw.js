@@ -1,7 +1,7 @@
 // La pàgina: primer la xarxa (màxim 3 s) i, si falla o va lenta, la còpia desada.
 // La resta porta versió a l'adreça: surt de la còpia. En publicar canvis, puja ?v= i C.
-const C = 'practicaya-v4';
-const F = ['./', 'styles.css?v=4', 'textos.js?v=4', 'app.js?v=4', 'noto-sans.woff2', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const C = 'practicaya-v5';
+const F = ['./', 'styles.css?v=5', 'textos.js?v=5', 'app.js?v=5', 'noto-sans.woff2', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(C).then(c => c.addAll(F.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

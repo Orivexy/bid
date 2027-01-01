@@ -9,10 +9,11 @@ const aData = k => { const [y, m, d] = k.split('-').map(Number); return new Date
 const mes1 = (k, n = 1) => { const d = aData(k); d.setDate(d.getDate() + n); return iso(d); };
 const avui = () => iso(new Date());
 const esDia = k => typeof k === 'string' && /^\d{4}-\d\d-\d\d$/.test(k) && iso(aData(k)) === k;
+const ABS = ['aus', 'med', 'baixa'], NOM = {act: 'tAct', aus: 'tAus', med: 'tMed', baixa: 'tBaixa', fest: 'tFest'};
 const ID = /^(_|C\d{1,3})$/;
 
 /* ---------- Dades ---------- */
-const buit = () => ({v: 2, lang: '', conveni: {alumne: '', centre: '', empresa: '', tutorE: '', tutorC: '', correu: '', inici: '', fi: '', hores: 515, horesDia: 4, dies: [1, 2, 3, 4, 5]},
+const buit = () => ({v: 2, lang: '', vist: 0, conveni: {dossier: '', alumne: '', centre: '', empresa: '', tutorE: '', tutorC: '', correu: '', inici: '', fi: '', hores: 515, horesDia: 4, dies: [1, 2, 3, 4, 5]},
   pla: [], dies: {}, informes: {}, antics: [], esb: {}, hist: [], inc: [], exportat: ''});
 const txt = (x, n = 5000) => typeof x === 'string' ? x.slice(0, n) : typeof x === 'number' ? String(x) : '';
 const num = (x, a, b, def) => { const n = Number(x); return Number.isFinite(n) && n >= a && n <= b ? n : def; };
@@ -23,7 +24,7 @@ function netDia(x) {
   const act = {};
   for (const [k, v] of Object.entries(obj(x.act))) { const m = num(v, 0, 1440, 0); if (ID.test(k) && m) act[k] = Math.round(m); }
   const sn = arr(x.sn).filter(k => ID.test(k) && k !== '_');
-  return {sn: [...new Set(sn)], tipus: ['act', 'aus', 'fest'].includes(x.tipus) ? x.tipus : 'act', act, parcial: Math.round(num(x.parcial, 0, 1440, 0)), motiu: txt(x.motiu), mode: x.mode === 'tele' ? 'tele' : 'pres', obs: txt(x.obs), bid: !!x.bid, ts: num(x.ts, 0, 9e15, 0)};
+  return {sn: [...new Set(sn)], tipus: ['act', 'fest', ...ABS].includes(x.tipus) ? x.tipus : 'act', act, parcial: Math.round(num(x.parcial, 0, 1440, 0)), motiu: txt(x.motiu), mode: x.mode === 'tele' ? 'tele' : 'pres', obs: txt(x.obs), bid: !!x.bid, ts: num(x.ts, 0, 9e15, 0)};
 }
 function netInf(x) {
   const val = {};
@@ -35,7 +36,8 @@ function net(x) {
   if (!x || x.v !== 2 || typeof x.dies !== 'object' || !x.dies || typeof x.conveni !== 'object' || !x.conveni) throw new Error('format');
   const r = buit(), c = x.conveni;
   r.lang = ['ca', 'es'].includes(x.lang) ? x.lang : '';
-  for (const k of ['alumne', 'centre', 'empresa', 'tutorE', 'tutorC', 'correu']) r.conveni[k] = txt(c[k], 200);
+  r.vist = num(x.vist, 0, 9e15, 0);
+  for (const k of ['dossier', 'alumne', 'centre', 'empresa', 'tutorE', 'tutorC', 'correu']) r.conveni[k] = txt(c[k], 200);
   for (const k of ['inici', 'fi']) r.conveni[k] = esDia(c[k]) ? c[k] : '';
   r.conveni.hores = num(c.hores, 1, 5000, 515); r.conveni.horesDia = num(c.horesDia, 1, 12, 4);
   r.conveni.dies = [...new Set(arr(c.dies).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))];
@@ -147,7 +149,7 @@ const perPassar = () => [
   ...Object.keys(db.informes).filter(n => !db.informes[n].bid).map(n => ({k: 'i' + n, tit: `${t('informe')} · ${dCurta(db.informes[n].de)} – ${dCurta(db.informes[n].a)}`, text: textInf(n)}))];
 function detall(d) {
   if (d.tipus === 'fest') return [t('tFest')].concat(d.obs || []);
-  if (d.tipus === 'aus') return [`${t('tAus')}: ${d.motiu}`].concat(d.obs || []);
+  if (ABS.includes(d.tipus)) return [t(NOM[d.tipus]) + (d.motiu ? ': ' + d.motiu : '')].concat(d.obs || []);
   const r = Object.entries(d.act).map(([id, m]) => `${id === '_' ? '' : id + '. '}${nomAct(id)}: ${hm(m)}`);
   for (const id of d.sn) r.push(`${id}. ${nomAct(id)}: ${t('siP')}`);
   if (d.parcial) r.push(`${t('parcial').replace(/ \(.*/, '')}: ${hm(d.parcial)}${d.motiu ? ' · ' + d.motiu : ''}`);
@@ -175,8 +177,48 @@ const nou = (h, ...m) => `<li class="mis nou"><a href="#${h}">${missatge(...m)}<
 const fletxa = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15.5 4-8 8 8 8"/></svg>';
 const mal = () => malmes ? `<div class="avis mal"><p>${t('eLect')}</p><a class="b2" href="#copia">${t('copia')}</a></div>` : '';
 
+const ampla = matchMedia('(min-width:900px)');
+let diaSel = avui();
+const ico2 = {inc: '<path d="M12 4 2.5 20h19zM12 10v4M12 17h.01"/>', bid: '<path d="M4 12h14M13 6l6 6-6 6"/>', pla: '<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/>', dossier: '<path d="M3 6h7l2 2h9v11H3z"/>', copia: '<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>', ajuda: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.700M12 17h.01"/>'};
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+// El mateix menú al lateral de l'ordinador i a la pestanya Menú del mòbil.
+const menuLlista = act => `<ul class="fosc">${[['agenda', 'agenda', ico.agenda], ['avisos', 'missatgeria', ico.avisos], ['usuari', 'usuari', ico.usuari], ...['bid', 'inc', 'pla', 'dossier', 'copia', 'ajuda'].map(k => [k, k, ico2[k]])].map(([h, n, i]) => `<li><a href="#${h}"${h === act ? ' aria-current="page"' : ''}>${svg(i)}${t(n)}</a></li>`).join('')}</ul>`;
+const nDos = () => db.conveni.dossier ? ` (${db.conveni.dossier})` : '';
+// Pantalla d'ordinador: tasques, missatges i calendari alhora.
+function tauler() {
+  const hui = avui(), ps = periodes(), set = mes1(hui, -7), tot = [];
+  for (const k of diesPendents()) tot.push({k, h: 'dia/' + k, n: t('dia'), e: !!db.esb[k]});
+  for (const p of infPendents(ps)) tot.push({k: p.a, h: 'informe/' + p.n, n: t('informe'), inf: true, e: !!db.esb['i' + p.n]});
+  tot.sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
+  const llista = xs => `<ul>${xs.slice(0, 8).map(x => `<li><a href="#${x.h}"${x.inf || x.k < set ? ' class="tard"' : ''}>${dCurta(x.k)}: ${x.n}${esc(nDos())}${x.e ? ` · ${t('cEsb')}` : ''}</a></li>`).join('') || `<li class="buit">${t('capTasca')}</li>`}${xs.length > 8 ? `<li class="buit">${t('iMes', {a: xs.length - 8})}</li>` : ''}</ul>`;
+  const abans = tot.filter(x => x.k < hui), ara = tot.filter(x => x.k === hui), np = perPassar().length;
+  const nots = [...np ? [['bid', t('aBid', {a: np})]] : [], ...calCopia() ? [['copia', t('aCopia')]] : [], ...db.conveni.inici ? [] : [['usuari', t('configurar')]]];
+  const mis = db.hist.filter(x => x.ts > db.vist), fets = total(), obj = db.conveni.hores * 60;
+  const y = mes.getFullYear(), m = mes.getMonth(), off = (new Date(y, m, 1).getDay() + 6) % 7, nd = new Date(y, m + 1, 0).getDate();
+  let cel = '';
+  for (let i = 0; i < 42; i++) {
+    const n = i - off + 1; if (n < 1 || n > nd) { cel += '<span></span>'; continue; }
+    const k = iso(new Date(y, m, n)), r = db.dies[k], inf = infPendents(ps).some(p => p.a === k), tard = falta(k) || inf;
+    const c = tard ? 'g-pend g-tard' : r ? 'g-' + r.tipus : toca(k) ? 'g-pend' : '', et = tard ? 'gTard' : r ? {act: 'gFet', aus: 'gAus', med: 'gMed', baixa: 'gBaixa', fest: 'gFest'}[r.tipus] : toca(k) ? 'gPend' : '';
+    cel += `<button class="${c}${k === hui ? ' hui' : ''}${k === diaSel ? ' sel' : ''}" data-sel="${k}" aria-pressed="${k === diaSel}" aria-label="${esc(dLlarga(k) + (et ? ', ' + t(et) : ''))}">${n}</button>`;
+  }
+  const d = db.dies[diaSel], pi = ps.find(p => p.a === diaSel && (p.a <= hui || db.informes[p.n])), fora = (db.conveni.inici && diaSel < db.conveni.inici) || (db.conveni.fi && diaSel > db.conveni.fi), fut = diaSel > hui;
+  const llarg = k => { const s = aData(k).toLocaleDateString(loc(), {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}); return esc(s[0].toUpperCase() + s.slice(1)); };
+  return {tit: t('agenda'), marca: true, html: `${mal()}<div class="data">${llarg(hui)}</div><div class="tauler"><div>
+    <section class="tg"><h2>${t('tasques')}</h2><div class="cos"><details open><summary>${t('tPend')} <b>${abans.length}</b></summary>${llista(abans)}</details><details${ara.length ? ' open' : ''}><summary>${t('tAvui')} <b>${ara.length}</b></summary>${llista(ara)}</details></div>
+      <footer><button class="bl" data-a="llista" data-i="0">${t('tasques')}</button>${!db.dies[hui] && !fora && (!db.conveni.inici || toca(hui)) ? `<button class="bl" data-a="regAvui">${t('regAvui')}</button>` : ''}</footer></section>
+    <section class="tg"><h2>${t('notif')} <b>${nots.length}</b><span class="sep"></span>${t('missatges')} <b>${mis.length}</b>${mis.length ? ` <button class="gris" data-a="neteja">${t('netejar')}</button>` : ''}</h2><div class="cos"><ul class="blau">${nots.map(([h, s]) => `<li><a href="#${h}"><strong>${esc(s)}</strong></a></li>`).join('')}${mis.slice(0, 4).map(x => `<li>${dCurta(iso(new Date(x.ts)))}: <strong>${t(x.t)}${esDia(x.ref) ? ' · ' + dCurta(x.ref) : x.t === 'h_inc' ? ' · ' + t(x.ref) : ''}</strong></li>`).join('')}${nots.length + mis.length ? '' : `<li>${t('capNot')}</li>`}</ul></div>
+      <footer><button class="bl" data-a="llista" data-i="0">${t('notif')}</button><button class="bl" data-a="llista" data-i="1">${t('missatges')}</button></footer></section></div>
+    <div><section class="tg"><h2>${t('calendari')}</h2><div class="cos"><div class="cw"><div class="cm"><button data-mes="-12" aria-label="${t('anyAnt')}">◀◀</button><button data-mes="-1" aria-label="${t('mesAnt')}">◀</button><strong>${esc(mes.toLocaleDateString(loc(), {month: 'long'}))} ${y}</strong><button data-mes="1" aria-label="${t('mesSeg')}">▶</button><button data-mes="12" aria-label="${t('anySeg')}">▶▶</button></div>
+      <div class="cd">${[...Array(7)].map((_, i) => `<i>${esc(new Date(2024, 0, 1 + i).toLocaleDateString(loc(), {weekday: 'short'}).replace('.', ''))}</i>`).join('')}${cel}</div></div>
+      <div class="lle">${[['act', 'gFet'], ['baixa', 'gBaixa'], ['fest', 'gFest'], ['pend', 'gPend'], ['pend g-tard', 'gTard'], ['med', 'gMed'], ['aus', 'gAus']].map(([c, n]) => `<span><i class="g-${c}"></i>${t(n)}</span>`).join('')}</div>
+      <div class="ds"><h3>${llarg(diaSel)} <b>${(d ? 1 : 0) + (pi ? 1 : 0)}</b></h3><div>${d ? `<p>${detall(d).map(esc).join('<br>')}</p>` : `<p>${fora || !toca(diaSel) ? t('senseTasca') : fut ? t('encara') : t('lFalta').replace(/^./, c => c.toUpperCase())}</p>`}<div class="fila">${d || (!fut && !fora) ? `<button class="bl" data-ves="dia/${diaSel}">${d ? t('obrir') : t('omplirDia')}</button>` : ''}${pi ? `<button class="bl" data-ves="informe/${pi.n}">${t('informe')}</button>` : ''}${!d && !fora ? `<button class="gris" data-a="festiu">${t('marcaFest')}</button>` : ''}</div></div></div>
+      <div class="hores"><span>${t('hFetes')}: ${t('deHores', {a: hm(fets), b: hm(obj)})}</span><span>${fets >= obj ? t('fetes') : t('queden', {a: hm(obj - fets)})}</span></div><progress max="${obj}" value="${Math.min(fets, obj)}" aria-label="${t('horesTot')}"></progress></div></section></div></div>`};
+}
+
 const V = {
   agenda() {
+    if (ampla.matches) return tauler();
     const y = mes.getFullYear(), m = mes.getMonth(), off = (new Date(y, m, 1).getDay() + 6) % 7, n = 42;
     const ps = periodes(), fets = total(), obj = db.conveni.hores * 60, hui = avui();
     const cap = [...Array(7)].map((_, i) => `<i>${esc(new Date(2024, 0, 1 + i).toLocaleDateString(loc(), {weekday: 'short'}).replace('.', ''))}.</i>`).join('');
@@ -184,7 +226,7 @@ const V = {
     for (let i = 0; i < n; i++) {
       const d = new Date(y, m, 1 - off + i), k = iso(d), r = db.dies[k], inf = ps.find(p => p.a === k), ch = [], et = [dLlarga(k)];
       const posa = (c, s, l) => { ch.push(`<span class="chip ${c}">${s}</span>`); et.push(l); };
-      if (r) r.tipus === 'act' ? posa('act', t('dia'), `${t('lAct')}, ${hm(minuts(r))}`) : r.tipus === 'aus' ? posa('aus', t('tAus').split(' ')[0], t('lAus')) : posa('fest', t('tFest').split(' ')[0], t('lFest'));
+      if (r) r.tipus === 'act' ? posa('act', t('dia'), `${t('lAct')}, ${hm(minuts(r))}`) : ABS.includes(r.tipus) ? posa(r.tipus, r.tipus === 'baixa' ? t('tBaixa') : t('lAus').replace(/^./, c => c.toUpperCase()), t(NOM[r.tipus])) : posa('fest', t('tFest').split(' ')[0], t('lFest'));
       if (db.esb[k]) posa('esb', t('cEsb'), t('lEsb')); else if (falta(k)) posa('falta', t('cFalta'), t('lFalta'));
       if (inf) db.informes[inf.n] ? posa('inf', t('informe'), t('lInf')) : k <= hui && posa('falta', t('informe'), t('lInfFalta'));
       cel += `<button class="dia${d.getMonth() !== m ? ' fora' : ''}${k === hui ? ' avui' : ''}" data-dia="${k}" aria-label="${esc(et.join(', '))}"${k === hui ? ' aria-current="date"' : ''}><span>${d.getDate()}</span>${ch.join('')}</button>`;
@@ -206,7 +248,7 @@ const V = {
       ${ids.map(id => id === '_' ? `<label for="_">${t('horesFetes')}</label>${selMin('_', d.act._)}` : `<div class="codi"><b>${id}.</b><label for="${id}">${esc(nomAct(id))}</label>${selMin(id, d.act[id])}</div>`).join('')}
       ${sns.map(a => `<fieldset class="sn"><legend>${a.id}. ${esc(a.text)}</legend><div class="ops">${[['1', 'siP'], ['', 'noP']].map(([v, l]) => `<label class="op"><input type="radio" name="sn_${a.id}" value="${v}"${d.sn.includes(a.id) === !!v ? ' checked' : ''}>${t(l)}</label>`).join('')}</div></fieldset>`).join('')}
       <label for="mode">${t('modalitat')}</label><select id="mode" name="mode">${opc('pres', d.mode, t('pres'))}${opc('tele', d.mode, t('tele'))}</select></div>
-      <h2>${t('absencies')}</h2><label for="tipus">${t('totalA')}</label><select id="tipus" name="tipus">${opc('act', d.tipus, t('tria'))}${opc('aus', d.tipus, t('tAus'))}${opc('fest', d.tipus, t('tFest'))}</select>
+      <h2>${t('absencies')}</h2><label for="tipus">${t('totalA')}</label><select id="tipus" name="tipus">${opc('act', d.tipus, t('tria'))}${['med', 'baixa', 'fest', 'aus'].map(x => opc(x, d.tipus, t(NOM[x]))).join('')}</select>
       <div data-si="act"><label for="parcial">${t('parcialA')}</label>${selMin('parcial', d.parcial)}</div>
       <div data-si="motiu"><label for="motiu">${t('motiu')}</label><input id="motiu" name="motiu" maxlength="5000" value="${esc(d.motiu)}"></div>
       <h2><label for="obs">${t('obs')}</label></h2><textarea id="obs" name="obs" maxlength="5000" placeholder="${t('escriu')}">${esc(d.obs)}</textarea>
@@ -246,10 +288,10 @@ const V = {
     const cos = i === 0 ? `${camp('alumne', c.alumne, 'text', 'autocomplete="name"').replace(`>${t('alumne')}<`, `>${t('nom')}<`)}<label for="lang">${t('idioma')}</label><select id="lang" name="lang">${opc('ca', lang(), 'Català')}${opc('es', lang(), 'Castellano')}</select><p class="mu">${t('senseCompte')}</p>`
       : i === 1 ? `${camp('empresa', c.empresa)}${camp('tutorE', c.tutorE)}<div class="dos"><div>${camp('inici', c.inici, 'date')}</div><div>${camp('fi', c.fi, 'date')}</div><div>${camp('hores', c.hores, 'number', 'min="1" inputmode="numeric"').replace(`>${t('hores')}<`, `>${t('horesTot')}<`)}</div><div>${camp('horesDia', c.horesDia, 'number', 'min="1" max="12" step="0.25" inputmode="decimal"')}</div></div>
         <fieldset><legend>${t('diesSet')}</legend><div class="ops">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="op"><input type="checkbox" name="dies" value="${d}"${c.dies.includes(d) ? ' checked' : ''}>${esc(new Date(2024, 0, d || 7).toLocaleDateString(loc(), {weekday: 'short'}))}</label>`).join('')}</div></fieldset>`
-      : `${camp('centre', c.centre)}${camp('tutorC', c.tutorC)}${camp('correu', c.correu, 'email', 'autocapitalize="none"')}`;
+      : `${camp('numDos', c.dossier)}${camp('centre', c.centre)}${camp('tutorC', c.tutorC)}${camp('correu', c.correu, 'email', 'autocapitalize="none"')}`;
     return {tit: t('usuari'), html: `${tabs('usuari', ['usuari', 'personal', 'centreD'])}<form id="f-usu" novalidate>${cos}<p class="err" id="err" role="alert"></p><button class="bt">${t('desar')}</button></form>`};
   },
-  menu: () => ({tit: t('menu'), html: `<ul class="ll">${['bid', 'inc', 'pla', 'dossier', 'copia', 'ajuda'].map(k => fila(k, t(k), t(k + '2'))).join('')}</ul>`}),
+  menu: () => ({tit: t('menu'), html: menuLlista('menu')}),
   pla: () => ({tit: t('pla'), torna: 'menu', html: `<p>${t('plaTxt')}</p><form id="f-pla" novalidate><div id="acts">${db.pla.filter(a => !a.off).map(a => filaPla(a.id, a.text, a.sn)).join('')}</div><div class="fila"><button type="button" class="b2" data-a="afegir">${t('afegir')}</button></div><button class="bt">${t('desar')}</button></form>`}),
   bid() {
     const ps = perPassar(), fets = [...Object.keys(db.dies).filter(k => db.dies[k].bid).sort().reverse(), ...Object.keys(db.informes).filter(n => db.informes[n].bid).map(n => 'i' + n)];
@@ -283,7 +325,8 @@ function pinta(amunt) {
   const [v, p] = ruta(), x = V[v](p), sec = {avisos: 'avisos', usuari: 'usuari'}[v] || (x.torna === 'menu' || v === 'menu' ? 'menu' : 'agenda');
   const na = Object.keys(db.esb).length + infPendents(periodes()).length + diesPendents().filter(k => !db.esb[k]).length;
   document.documentElement.lang = lang(); document.title = `${x.tit} · PracticaYa, ${t('lema').toLowerCase().replace('sbid', 'sBid')}`;
-  $('#cap').innerHTML = `${x.torna ? `<button class="back" data-a="torna" data-h="${x.torna}" aria-label="${t('tornar')}">${fletxa}</button>` : ''}<div><h1>${x.tit}</h1>${x.sub ? `<p>${esc(x.sub)}</p>` : ''}</div><span class="net">${x.marca ? `<span>${t('noOf')}</span>` : ''}<span id="net">${navigator.onLine ? '' : t('offline')}</span></span>`;
+  $('#lat').innerHTML = `<div class="qui"><span>${t('alumnat')}</span><a href="#usuari">${svg(ico.usuari)}${esc(db.conveni.alumne || t('usuari'))}</a></div>${menuLlista(v === 'dia' || v === 'informe' ? 'agenda' : v)}`;
+  $('#cap').innerHTML = `<button class="ham" data-a="lateral" aria-label="${t('amaga')}" aria-expanded="${!document.body.classList.contains('tancat')}">${svg('<path d="M4 5h16M4 10h10M4 15h16M4 20h10"/>')}</button><span class="molla">${t('inici0')} /</span>${x.torna ? `<button class="back" data-a="torna" data-h="${x.torna}" aria-label="${t('tornar')}">${fletxa}</button>` : ''}<div><h1>${x.tit}</h1>${x.sub ? `<p>${esc(x.sub)}</p>` : ''}</div><span class="net">${x.marca ? `<span>${t('noOf')}</span>` : ''}<span id="net">${navigator.onLine ? '' : t('offline')}</span></span>`;
   $('#view').innerHTML = x.html;
   $('#nav').innerHTML = ['agenda', 'avisos', 'usuari', 'menu'].map(k => `<a href="#${k}"${k === sec ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>${t(k)}${k === 'avisos' && na ? `<b>${na > 99 ? '99+' : na}</b>` : ''}</a>`).join('');
   if (amunt) $('#view').scrollTop = 0;
@@ -315,7 +358,7 @@ function llegeixInf(f) {
 function ajusta() {
   const f = $('#f-dia'), d = llegeixDia(f);
   for (const x of f.querySelectorAll('[data-si=act]')) x.inert = d.tipus !== 'act';
-  $('[data-si=motiu]', f).hidden = !(d.tipus === 'aus' || (d.tipus === 'act' && d.parcial));
+  $('[data-si=motiu]', f).hidden = !(ABS.includes(d.tipus) || (d.tipus === 'act' && d.parcial));
   $('#suma').textContent = t('deHores', {a: hm(minuts(d)), b: hm(db.conveni.horesDia * 60)});
 }
 function error(s, el) { $('#err').textContent = s; if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } else $('#err').scrollIntoView({block: 'center'}); }
@@ -336,7 +379,7 @@ document.addEventListener('submit', e => {
       if (minuts(d) + d.parcial > mx) return error(t('eMax', {a: hm(minuts(d) + d.parcial), b: hm(mx)}));
       if (!d.parcial) d.motiu = '';
     } else { d.act = {}; d.sn = []; d.parcial = 0; if (d.tipus === 'fest') d.motiu = ''; }
-    if ((d.tipus === 'aus' || d.parcial) && !d.motiu.trim()) return error(t('eMotiu'), $('#motiu'));
+    if ((ABS.includes(d.tipus) || d.parcial) && !d.motiu.trim()) return error(t('eMotiu'), $('#motiu'));
     d.ts = Date.now();
     if (canvia(() => { db.dies[k] = d; delete db.esb[k]; nota('h_dia', k); }, t('okDia'))) ves('agenda');
   } else if (f.id === 'f-inf') {
@@ -346,6 +389,7 @@ document.addEventListener('submit', e => {
     if (canvia(() => { db.informes[n] = d; delete db.esb['i' + n]; nota('h_inf', `${d.de} – ${d.a}`); }, t('okInf'))) ves('agenda');
   } else if (f.id === 'f-usu') {
     const c = {}; for (const k of ['alumne', 'empresa', 'tutorE', 'inici', 'fi', 'centre', 'tutorC', 'correu']) if (v.has(k)) c[k] = v.get(k).trim();
+    if (v.has('numDos')) c.dossier = v.get('numDos').trim();
     if (v.has('hores')) {
       c.hores = Number(v.get('hores')); c.horesDia = Number(v.get('horesDia')); c.dies = v.getAll('dies').map(Number);
       if (c.inici && c.fi && c.fi < c.inici) return error(t('eDates'), $('#fi'));
@@ -380,6 +424,10 @@ async function substitueix(x) {
 }
 const marca = (k, si) => { const r = k[0] === 'i' ? db.informes[k.slice(1)] : db.dies[k]; if (r && canvia(() => { r.bid = si; if (si) nota('h_bid', k[0] === 'i' ? `${r.de} – ${r.a}` : k); })) pinta(); };
 const A = {
+  lateral: b => b.setAttribute('aria-expanded', String(!document.body.classList.toggle('tancat'))),
+  llista: b => { pest.avisos = Number(b.dataset.i); ves('avisos'); },
+  neteja: () => { if (canvia(() => { db.vist = Date.now(); })) pinta(); },
+  festiu: () => { const k = diaSel; if (canvia(() => { db.dies[k] = {...netDia({tipus: 'fest'}), ts: Date.now()}; delete db.esb[k]; nota('h_dia', k); }, t('okFest'))) pinta(); },
   regAvui: () => ves('dia/' + avui()), torna: b => ves(b.dataset.h), avui: () => { mes = new Date(); pinta(); }, configura: () => { pest.usuari = 1; ves('usuari'); },
   copiaDia() {
     const k = $('#f-dia').dataset.k, ant = Object.keys(db.dies).filter(x => x < k && db.dies[x].tipus === 'act').sort().pop();
@@ -400,7 +448,7 @@ const A = {
   imprimeix: () => print(),
   csv() {
     const q = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const fs = Object.keys(db.dies).sort().map(k => { const d = db.dies[k]; return [k, t({act: 'tAct', aus: 'tAus', fest: 'tFest'}[d.tipus]), String(minuts(d) / 60).replace('.', ','), d.tipus === 'act' ? t(d.mode) : '', detall(d).join(' | '), d.bid ? t('jaBid') : '']; });
+    const fs = Object.keys(db.dies).sort().map(k => { const d = db.dies[k]; return [k, t(NOM[d.tipus]), String(minuts(d) / 60).replace('.', ','), d.tipus === 'act' ? t(d.mode) : '', detall(d).join(' | '), d.bid ? t('jaBid') : '']; });
     baixa('practiques.csv', '\ufeff' + [[t('data'), t('tipus'), t('hores'), t('modalitat'), t('detall'), 'BID'], ...fs].map(r => r.map(q).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
   },
   exporta() { if (canvia(() => { db.exportat = avui(); })) { baixa(`practicaya-${avui()}.json`, JSON.stringify(db, null, 2), 'application/json'); pinta(); } },
@@ -411,12 +459,13 @@ document.addEventListener('click', e => {
   if (d.a) A[d.a](b);
   else if (d.mes) { mes = new Date(mes.getFullYear(), mes.getMonth() + Number(d.mes), 1); pinta(); $(`[data-mes="${d.mes}"]`).focus(); }
   else if (d.pest) { pest[d.pest] = Number(d.i); pinta(); $(`[data-i="${d.i}"]`).focus(); }
-  else if (d.ves) { $('#dlg').close(); ves(d.ves); }
+  else if (d.ves) { if ($('#dlg').open) $('#dlg').close(); ves(d.ves); }
+  else if (d.sel) { diaSel = d.sel; pinta(); $(`[data-sel="${d.sel}"]`).focus(); }
   else if (d.dia) {
     const k = d.dia, p = periodes().find(x => x.a === k);
     if (!p || (k > avui() && !db.informes[p.n])) return ves('dia/' + k);
     const r = db.dies[k];
-    dialeg(`<button class="x" data-a="tanca" aria-label="${t('tancar')}">×</button><div class="set">${esc(aData(k).toLocaleDateString(loc(), {weekday: 'long'}))}</div><h2 id="dlg-t">${esc(aData(k).toLocaleDateString(loc(), {day: 'numeric', month: 'long'}))}</h2><button class="chip ${r ? {act: 'act', aus: 'aus', fest: 'fest'}[r.tipus] : 'falta'}" data-ves="dia/${k}">${t('delDossier', {a: t('dia'), b: dCurta(k)})}</button><button class="chip ${db.informes[p.n] ? 'inf' : 'falta'}" data-ves="informe/${p.n}">${t('delDossier', {a: t('informe'), b: dCurta(k)})}</button>`);
+    dialeg(`<button class="x" data-a="tanca" aria-label="${t('tancar')}">×</button><div class="set">${esc(aData(k).toLocaleDateString(loc(), {weekday: 'long'}))}</div><h2 id="dlg-t">${esc(aData(k).toLocaleDateString(loc(), {day: 'numeric', month: 'long'}))}</h2><button class="chip ${r ? r.tipus : 'falta'}" data-ves="dia/${k}">${t('delDossier', {a: t('dia'), b: dCurta(k)})}</button><button class="chip ${db.informes[p.n] ? 'inf' : 'falta'}" data-ves="informe/${p.n}">${t('delDossier', {a: t('informe'), b: dCurta(k)})}</button>`);
   }
 });
 A.tanca = () => $('#dlg').close();
@@ -430,6 +479,7 @@ addEventListener('hashchange', () => { if ($('#dlg').open) $('#dlg').close(); pi
 for (const ev of ['online', 'offline']) addEventListener(ev, () => { const n = $('#net'); if (n) n.textContent = navigator.onLine ? '' : t('offline'); });
 // Una altra pestanya ha desat: es prenen les seves dades per no trepitjar-les.
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { db = net(JSON.parse(e.newValue)); malmes = false; if (!$('#view form')) pinta(); } catch (er) { /* es conserva el que hi ha en memòria */ } });
+ampla.addEventListener('change', () => { if (!$('#view form')) pinta(); });
 let diaObert = avui();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && diaObert !== avui()) { diaObert = avui(); if (!$('#view form')) pinta(); } });
 
