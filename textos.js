@@ -1,7 +1,7 @@
 'use strict';
 // Cada text: [català, castellà]
 const TXT = {
-agenda:['Agenda','Agenda'],avisos:['Avisos','Avisos'],usuari:['Usuari','Usuario'],menu:['Menú','Menú'],
+agenda:['Agenda','Agenda'],lema:['Alternativa no oficial a sBid','Alternativa no oficial a sBid'],regAvui:['Registrar avui','Registrar hoy'],avisos:['Avisos','Avisos'],usuari:['Usuari','Usuario'],menu:['Menú','Menú'],
 offline:['Sense connexió · pots continuar','Sin conexión · puedes seguir'],
 deHores:['{a} de {b}','{a} de {b}'],queden:['Queden {a}','Quedan {a}'],fetes:['Hores completades','Horas completadas'],
 mesAnt:['Mes anterior','Mes anterior'],mesSeg:['Mes següent','Mes siguiente'],anarAvui:['Anar a avui','Ir a hoy'],

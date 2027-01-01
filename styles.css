@@ -51,3 +51,4 @@ dialog .chip{display:block;width:100%;text-align:left;font-size:16px;padding:12p
 @media(hover:hover) and (pointer:fine){.dia:hover,.ll a:hover{background:var(--in)}}
 @media print{:root{--bg:#fff;--tx:#000;--c:#000;--mu:#333;--ln:#999}body{height:auto;display:block}main{overflow:visible;max-width:none}nav,#msg,.no-print,.back,.net{display:none!important}tr{break-inside:avoid}}
 main:focus-visible{outline:0}.tot span{white-space:nowrap;padding-left:12px}#msg{pointer-events:none}
+.bt.reg{width:100%;margin:12px 0 4px}

@@ -1,4 +1,4 @@
-# PracticaYa
+# PracticaYa · alternativa no oficial a sBid
 
 Registre personal de pràctiques d'FP, en català i castellà, amb la mateixa organització que l'app del BID (agenda, activitat diària, informe periòdic, avisos, usuari i menú).
 

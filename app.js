@@ -183,8 +183,8 @@ const V = {
       if (inf) db.informes[inf.n] ? posa('inf', t('cInf'), t('lInf')) : k <= hui && posa('falta', t('cInf'), t('lInfFalta'));
       cel += `<button class="dia${d.getMonth() !== m ? ' fora' : ''}${k === hui ? ' avui' : ''}" data-dia="${k}" aria-label="${esc(et.join(', '))}"${k === hui ? ' aria-current="date"' : ''}><span>${d.getDate()}</span>${ch.join('')}</button>`;
     }
-    return {tit: t('agenda'), html: `${mal()}${db.conveni.inici ? '' : `<div class="avis"><p>${t('comenca')}</p><button class="b2" data-a="configura">${t('configurar')}</button></div>`}
-      <div class="hores"><span>${t('deHores', {a: hm(fets), b: hm(obj)})}</span><span>${fets >= obj ? t('fetes') : t('queden', {a: hm(obj - fets)})}</span></div><progress max="${obj}" value="${Math.min(fets, obj)}" aria-label="${t('horesTot')}"></progress>
+    return {tit: t('agenda'), sub: t('lema'), html: `${mal()}${db.conveni.inici ? '' : `<div class="avis"><p>${t('comenca')}</p><button class="b2" data-a="configura">${t('configurar')}</button></div>`}
+      <div class="hores"><span>${t('deHores', {a: hm(fets), b: hm(obj)})}</span><span>${fets >= obj ? t('fetes') : t('queden', {a: hm(obj - fets)})}</span></div><progress max="${obj}" value="${Math.min(fets, obj)}" aria-label="${t('horesTot')}"></progress>${!db.dies[hui] && (!db.conveni.inici || toca(hui)) ? `<button class="bt reg" data-a="regAvui">${t('regAvui')}</button>` : ''}
       <div class="mes"><button data-mes="-1" aria-label="${t('mesAnt')}">‹</button><strong>${esc(mes.toLocaleDateString(loc(), {month: 'long'}))} ${y}</strong><button data-mes="1" aria-label="${t('mesSeg')}">›</button></div>
       <div class="cal">${cap}${cel}</div><p class="mu">${t('llegenda')}</p>${y === new Date().getFullYear() && m === new Date().getMonth() ? '' : `<button class="b2" data-a="avui">${t('anarAvui')}</button>`}`};
   },
@@ -275,7 +275,7 @@ const ruta = () => { const [v, p] = location.hash.slice(1).split('/'); return Ob
 function pinta(amunt) {
   const [v, p] = ruta(), x = V[v](p), sec = {avisos: 'avisos', usuari: 'usuari'}[v] || (x.torna === 'menu' || v === 'menu' ? 'menu' : 'agenda');
   const na = Object.keys(db.esb).length + infPendents(periodes()).length + diesPendents().filter(k => !db.esb[k]).length;
-  document.documentElement.lang = lang(); document.title = `${x.tit} · PracticaYa`;
+  document.documentElement.lang = lang(); document.title = `${x.tit} · PracticaYa, ${t('lema').toLowerCase().replace('sbid', 'sBid')}`;
   $('#cap').innerHTML = `${x.torna ? `<button class="back" data-a="torna" data-h="${x.torna}" aria-label="${t('tornar')}">‹</button>` : ''}<div><h1>${x.tit}</h1>${x.sub ? `<p>${esc(x.sub)}</p>` : ''}</div><span class="net">${navigator.onLine ? '' : t('offline')}</span>`;
   $('#view').innerHTML = x.html;
   $('#nav').innerHTML = ['agenda', 'avisos', 'usuari', 'menu'].map(k => `<a href="#${k}"${k === sec ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>${t(k)}${k === 'avisos' && na ? `<b>${na > 99 ? '99+' : na}</b>` : ''}</a>`).join('');
@@ -373,7 +373,7 @@ async function substitueix(x) {
 }
 const marca = (k, si) => { const r = k[0] === 'i' ? db.informes[k.slice(1)] : db.dies[k]; if (r && canvia(() => { r.bid = si; if (si) nota('h_bid', k[0] === 'i' ? `${r.de} – ${r.a}` : k); })) pinta(); };
 const A = {
-  torna: b => ves(b.dataset.h), avui: () => { mes = new Date(); pinta(); }, configura: () => { pest.usuari = 1; ves('usuari'); },
+  regAvui: () => ves('dia/' + avui()), torna: b => ves(b.dataset.h), avui: () => { mes = new Date(); pinta(); }, configura: () => { pest.usuari = 1; ves('usuari'); },
   copiaDia() {
     const k = $('#f-dia').dataset.k, ant = Object.keys(db.dies).filter(x => x < k && db.dies[x].tipus === 'act').sort().pop();
     if (!ant) return digues(t('eCapAnt'), true);
